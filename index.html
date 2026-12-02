@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ricettario</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#16181d"><meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+:root{color-scheme:dark;--bg:#16181d;--sf:#1f232b;--sf2:#2a2f39;--ln:#363c48;--tx:#ecebe6;--mu:#a2a7b3;--ac:#8fd0b0;--ac2:#f0b token;--wa:#e9a15b;--bad:#e46f6f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root{--ac2:#f0b86e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif}
+h1,h2,h3{font-family:Georgia,"Iowan Old Style",serif;font-weight:600;margin:0}
+.wrap{max-width:1200px;margin:0 auto;padding:16px;display:grid;gap:16px}
+@media(min-width:900px){.wrap{grid-template-columns:290px 1fr;align-items:start}.side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px}
+h1{font-size:1.9rem}
+button,select,input,textarea{font:inherit;color:var(--tx);background:var(--sf2);border:1px solid var(--ln);border-radius:10px;padding:9px 12px}
+button{cursor:pointer;min-height:44px}
+button.pri{background:var(--ac);color:#10241a;border-color:var(--ac);font-weight:600}
+button.dan{color:var(--bad)}
+:focus-visible{outline:2px solid var(--ac2);outline-offset:2px}
+.side{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:14px;display:grid;gap:12px}
+.side label{display:grid;gap:4px;color:var(--mu);font-size:.85rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:38px;padding:5px 12px;border-radius:99px;font-size:.9rem}
+.chip.on{background:var(--ac);color:#10241a;border-color:var(--ac)}
+.chip.ex.on{background:var(--bad);border-color:var(--bad);color:#2a0c0c}
+details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:14px;text-align:left;display:grid;gap:6px;align-content:start;height:100%}
+.card h3{font-size:1.15rem}
+.meta{color:var(--mu);font-size:.88rem}
+.tag{display:inline-block;font-size:.78rem;padding:2px 9px;border-radius:99px;border:1px solid var(--ln);margin:2px 4px 0 0}
+.tag.hot{color:var(--bad);border-color:var(--bad)}
+.tag.ad{color:var(--wa);border-color:var(--wa)}
+.empty{color:var(--mu);padding:30px;text-align:center}
+.ov{position:fixed;inset:0;background:rgba(8,9,12,.8);overflow:auto;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))}
+.pn{max-width:720px;margin:0 auto;background:var(--sf);border:1px solid var(--ln);border-radius:16px;padding:18px;display:grid;gap:14px}
+.pn h2{font-size:1.6rem}
+.pn ul,.pn ol{margin:4px 0;padding-left:22px}
+.pn li{margin:3px 0}
+.warn{background:#3a2c18;border:1px solid var(--wa);border-radius:10px;padding:10px 12px;color:#f4d9b2}
+.sub{background:var(--sf2);border-radius:10px;padding:8px 12px;margin:4px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+form{display:grid;gap:10px}
+form label{display:grid;gap:3px;color:var(--mu);font-size:.85rem}
+textarea{min-height:90px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk{display:flex;gap:6px;align-items:center;color:var(--tx)}
+.chk input{width:20px;height:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>Ricettario</h1></header>
+<aside class="side"><details id="fd" open><summary>Filtri e allergie</summary><div style="display:grid;gap:12px;margin-top:6px">
+<label>Cerca<input id="q" type="search" placeholder="Titolo o ingrediente" oninput="S.f.q=this.value;draw()"></label>
+<div><div class="meta">Profilo allergie</div><div class="chips" id="pf"></div></div>
+<div><div class="meta">Da escludere</div><div class="chips" id="al"></div></div>
+<label class="chk"><input type="checkbox" id="ad" checked onchange="S.f.ad=this.checked;draw()">Mostra ricette adattabili con sostituzioni</label>
+<label>Tipo di piatto<select id="fc" onchange="S.f.c=this.value;draw()"></select></label>
+<label>Preparazione massima<select id="fp" onchange="S.f.p=+this.value;draw()"><option value="0">Qualsiasi</option><option>5</option><option>10</option><option>20</option><option>30</option><option>60</option></select></label>
+<label>Cottura massima<select id="fk" onchange="S.f.k=+this.value;draw()"><option value="0">Qualsiasi</option><option>10</option><option>15</option><option>30</option><option>45</option><option>60</option></select></label>
+<label>Tipo di cucina<select id="fu" onchange="S.f.u=this.value;draw()"></select></label>
+<label>Attrezzatura<select id="fe" onchange="S.f.e=this.value;draw()"></select></label>
+<label>Piccante<select id="fh" onchange="S.f.h=this.value;draw()"><option value="">Tutte</option><option value="1">Solo piccanti</option><option value="0">Senza piccante</option></select></label>
+</div></details></aside>
+<main><div id="ct" class="grid"></div></main>
+</div>
+<div id="ov" class="ov" hidden></div>
+<script>
+const AL=["glutine","latte","mozzarella","mele","lieviti","fermentati","uova","pesce","piccante"];
+const CAT=["Antipasti","Primi","Secondi","Dolci"];
+const PROF={"Cookie":["latte","mozzarella"],"Cami":["glutine","lieviti","fermentati","latte"],"Sara":["glutine","lieviti","fermentati","latte"],"Roby":["piccante"]};
+const GL={Dolci:[["Latte","Latte di soia non zuccherato",["latte"]],["Panna","Panna vegetale",["latte"]],["Burro","Olio di semi o margarina vegetale",["latte"]]]};
+const HOT=/peperoncin|cayenna|harissa|tabasco|curry|paprika|wasabi/i;
+const SEED=[
+{id:1,t:"Quiche Lorraine pancetta e cipolla",c:"Secondi",p:35,k:45,u:"Torta salata",eq:["Ciotola","Mattarello","Frusta","Tortiera","Padella","Forno"],po:6,ing:["230 g farina","100 g burro freddo","60 g latte intero","3 g rosmarino","2 g timo","1 g lavanda essiccata","4 g sale fino","180 g uova (3)","500 g panna fresca","150 g Gruyère","300 g cipolle","200 g pancetta affumicata","1 g noce moscata","1 g pepe nero"],al:["glutine","latte","uova","fermentati"],pr:["Mescolare farina, sale ed erbe, incorporare il burro freddo fino a composto sabbioso","Aggiungere il latte, fare un panetto e riposare 30 min in frigo","Rosolare le cipolle 15 min, aggiungere la pancetta per 5 min","Sbattere uova e panna, unire Gruyère, noce moscata e pepe","Rivestire la tortiera, distribuire cipolle e pancetta, versare il composto","Cuocere fino a doratura"],co:"Statico 180° per 45 min, oppure ventilato 170° per 40 min (+30 min di riposo)",su:[["Gruyère","Emmental o Fontina",[]],["Pancetta","Speck o bacon",[]],["Burro 100 g","Olio di semi 80 g",["latte"]],["Latte","Latte di soia non zuccherato",["latte"]],["Panna","Panna vegetale",["latte"]]]},
+{id:2,t:"Laina e fagioli",c:"Primi",p:30,k:25,u:"Cucina tradizionale",eq:["Ciotola","Mattarello","Coltello","Tagliere","Pentola"],po:4,ing:["300 g farina di grano duro rimacinata","150 g acqua tiepida","3 g sale","480 g fagioli in scatola sgocciolati","80 g cipolla dorata","150 g passata di pomodoro","40 g olio EVO","2 foglie di alloro","1 g peperoncino","5 g sale","700 g acqua"],al:["glutine"],pr:["Impastare farina, acqua e sale, riposo 20 min","Stendere una sfoglia sottile e tagliare strisce di 1 × 5-6 cm (laine)","Soffriggere olio e cipolla, aggiungere passata, peperoncino e alloro","Unire fagioli e acqua, cuocere 15 min","Versare le laine e cuocere 8-10 min mescolando","Regolare di sale e servire caldo"],co:"In pentola: 15 min i fagioli + 8 min la pasta",su:[]},
+{id:3,t:"Pasta panna e prosciutto",c:"Primi",p:5,k:12,u:"Piatto veloce",eq:["Pentola","Padella","Scolapasta"],po:2,ing:["160 g pasta corta","100 g panna da cucina","100 g prosciutto cotto a cubetti","20 g parmigiano","5 g sale","1 g pepe"],al:["glutine","latte","fermentati"],pr:["Portare a ebollizione l’acqua salata e cuocere la pasta","Scaldare il prosciutto in padella 2 min, aggiungere la panna","Scolare la pasta e mantecare","Completare con parmigiano e pepe"],co:"Pasta 10-12 min, condimento 3 min",su:[["Panna fresca","Panna vegetale",["latte"]]]},
+{id:4,t:"Pasta aglio olio e peperoncino",c:"Primi",p:5,k:10,u:"Piatto veloce",eq:["Pentola","Padella"],po:2,ing:["160 g spaghetti","25 g olio EVO","10 g aglio (2 spicchi)","1 g peperoncino","5 g prezzemolo"],al:["glutine"],pr:["Portare a ebollizione 2 litri d’acqua con 10 g di sale grosso, cuocere gli spaghetti","Scaldare l’olio a fuoco basso con aglio affettato e peperoncino per 2-3 min","Tenere una tazza di acqua di cottura e scolare al dente","Saltare la pasta in padella con 2-3 cucchiai di acqua di cottura","Completare con prezzemolo"],co:"In pentola 10 min",su:[]},
+{id:5,t:"Sofficini ripieni",c:"Secondi",p:2,k:10,u:"Piatto pronto",eq:["Forno","Friggitrice ad aria"],po:1,ing:["180 g sofficini surgelati (2)"],al:["glutine","latte"],pr:[],co:"Forno 220°C per 10-12 min, oppure friggitrice ad aria 200°C per 8-10 min",su:[]},
+{id:6,t:"Wurstel e patatine",c:"Secondi",p:5,k:15,u:"Piatto veloce",eq:["Friggitrice ad aria"],po:2,ing:["250 g wurstel (4)","400 g patatine surgelate"],al:[],pr:["Mescolare a metà cottura"],co:"200°C per 15 min",su:[]},
+{id:7,t:"Bastoncini di merluzzo",c:"Secondi",p:2,k:12,u:"Piatto pronto",eq:["Forno","Friggitrice ad aria"],po:1,ing:["180 g bastoncini di merluzzo (6)"],al:["glutine","pesce"],pr:[],co:"Forno 220°C per 12 min, oppure friggitrice ad aria 200°C per 10 min",su:[]},
+{id:8,t:"Cotoletta e patatine",c:"Secondi",p:2,k:15,u:"Piatto pronto",eq:["Forno","Friggitrice ad aria"],po:1,ing:["180 g cotoletta surgelata (1)","200 g patatine surgelate"],al:["glutine"],pr:["Mescolare a metà cottura"],co:"Friggitrice ad aria 200°C per 15 min, oppure forno 220°C per 18 min",su:[]}];
+const S={r:[],ex:[],f:{q:"",c:"",p:0,k:0,u:"",e:"",h:"",ad:true}};
+const dbp=new Promise(res=>{try{const q=indexedDB.open("ricettario",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}});
+async function dget(k){const d=await dbp;if(!d)return null;return new Promise(r=>{try{const q=d.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
+async function dput(k,v){const d=await dbp;if(!d)return;try{d.transaction("kv","readwrite").objectStore("kv").put(v,k)}catch(e){}}
+const save=()=>{dput("ex",S.ex)};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const isHot=r=>r.hot===true||r.hot===false?r.hot:HOT.test(r.ing.join(" "));
+function subs(r){const own=r.su||[];const g=(GL[r.c]||[]).filter(x=>!own.some(s=>s[0].toLowerCase()===x[0].toLowerCase()));return [...own,...g]}
+function hits(r){return r.al.filter(a=>S.ex.includes(a))}
+function adaptable(r){const h=hits(r);return h.length>0&&h.every(a=>subs(r).some(s=>(s[2]||[]).includes(a)))}
+function opts(id,list,first){$(id).innerHTML=`<option value="">${first}</option>`+list.map(x=>`<option>${esc(x)}</option>`).join("")}
+function uniq(k){return [...new Set(S.r.flatMap(r=>[].concat(r[k])))].filter(Boolean).sort()}
+function filters(){
+$("pf").innerHTML=Object.keys(PROF).map(n=>`<button class="chip" onclick='prof(${JSON.stringify(n)})'>${esc(n)}</button>`).join("")+`<button class="chip" onclick="S.ex=[];save();draw()">Nessuno</button>`;
+$("al").innerHTML=AL.map(a=>`<button class="chip ex ${S.ex.includes(a)?"on":""}" onclick="tog('${a}')">${cap(a)}</button>`).join("");
+const keep=[S.f.c,S.f.u,S.f.e];
+opts("fc",[...new Set([...CAT,...uniq("c")])],"Tutti");opts("fu",uniq("u"),"Tutte");opts("fe",uniq("eq"),"Qualsiasi");
+$("fc").value=keep[0];$("fu").value=keep[1];$("fe").value=keep[2]}
+function prof(n){S.ex=[...PROF[n]];save();draw()}
+function tog(a){S.ex=S.ex.includes(a)?S.ex.filter(x=>x!==a):[...S.ex,a];save();draw()}
+function draw(){
+filters();const f=S.f,q=f.q.toLowerCase();
+const list=S.r.filter(r=>{
+if(q&&!(r.t+" "+r.ing.join(" ")).toLowerCase().includes(q))return false;
+if(f.c&&r.c!==f.c||f.u&&r.u!==f.u||f.e&&!r.eq.includes(f.e))return false;
+if(f.p&&r.p>f.p||f.k&&r.k>f.k)return false;
+if(f.h==="1"&&!isHot(r)||f.h==="0"&&isHot(r))return false;
+if(S.ex.includes("piccante")&&isHot(r))return false;
+if(hits(r).length){if(!f.ad||!adaptable(r))return false}
+return true}).sort((a,b)=>a.t.localeCompare(b.t));
+$("ct").innerHTML=list.length?list.map(r=>`<button class="card" onclick="view(${r.id})"><h3>${esc(r.t)}</h3><div class="meta">${esc(r.c)} · ${esc(r.u)}</div><div class="meta">Prep. ${r.p} min · Cottura ${r.k} min · ${r.po} porz.</div><div>${isHot(r)?'<span class="tag hot">piccante</span>':""}${hits(r).length?'<span class="tag ad">adattabile con sostituzioni</span>':""}${r.eq.slice(0,3).map(e=>`<span class="tag">${esc(e)}</span>`).join("")}</div></button>`).join(""):`<div class="empty">Nessuna ricetta trovata. Prova a togliere qualche filtro.</div>`}
+const closeOv=()=>{$("ov").hidden=true;$("ov").innerHTML=""};
+function show(h){$("ov").innerHTML=`<div class="pn">${h}</div>`;$("ov").hidden=false;$("ov").scrollTop=0}
+function view(id){const r=S.r.find(x=>x.id===id),h=hits(r),sb=subs(r);
+show(`<div class="row" style="justify-content:space-between"><button onclick="closeOv()">Chiudi</button></div>
+<h2>${esc(r.t)}</h2><div class="meta">${esc(r.c)} · ${esc(r.u)}</div>
+<div>Preparazione <b>${r.p} min</b> · Cottura <b>${r.k} min</b> · <b>${r.po}</b> porzioni ${isHot(r)?'<span class="tag hot">piccante</span>':""}</div>
+${h.length?`<div class="warn">Contiene ${h.map(cap).join(", ")}, che hai escluso. Sostituzioni suggerite sotto. Controlla comunque gli altri ingredienti.</div>`:""}
+<div><h3>Attrezzatura</h3><div>${r.eq.map(e=>`<span class="tag">${esc(e)}</span>`).join("")}</div></div>
+<div><h3>Ingredienti</h3><ul>${r.ing.map(i=>`<li>${esc(i)}</li>`).join("")}</ul></div>
+<div><h3>Allergeni</h3>${r.al.length?r.al.map(a=>`<span class="tag ${S.ex.includes(a)?"hot":""}">${cap(a)}</span>`).join(""):'<span class="meta">Nessuno segnalato</span>'}</div>
+${r.pr.length?`<div><h3>Procedimento</h3><ol>${r.pr.map(i=>`<li>${esc(i)}</li>`).join("")}</ol></div>`:""}
+<div><h3>Cottura</h3>${esc(r.co)}</div>
+${sb.length?`<div><h3>Possibili sostituzioni</h3>${sb.map(s=>`<div class="sub">${esc(s[0])} → ${esc(s[1])}${(s[2]||[]).length?` <span class="meta">(senza ${s[2].join(", ")})</span>`:""}</div>`).join("")}</div>`:""}`)}
+(async()=>{S.r=SEED;S.ex=(await dget("ex"))||[];if(innerWidth<900)$("fd").open=false;draw()})();
+if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
