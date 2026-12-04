@@ -15,7 +15,7 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 "Avenir Next",A
 h1,h2,h3{font-family:Georgia,"Iowan Old Style",serif;font-weight:600;margin:0}
 .wrap{max-width:1200px;margin:0 auto;padding:16px;display:grid;gap:16px}
 @media(min-width:900px){.wrap{grid-template-columns:290px 1fr;align-items:start}.side{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
-header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px}
+header{grid-column:1/-1;flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:8px}
 h1{font-size:1.9rem}
 button,select,input,textarea{font:inherit;color:var(--tx);background:var(--sf2);border:1px solid var(--ln);border-radius:10px;padding:9px 12px}
 button{cursor:pointer;min-height:44px}
@@ -29,6 +29,8 @@ button.dan{color:var(--bad)}
 .chip.on{background:var(--ac);color:#10241a;border-color:var(--ac)}
 .chip.ex.on{background:var(--bad);border-color:var(--bad);color:#2a0c0c}
 [hidden]{display:none!important}
+.cw{position:relative}.cw .card{width:100%}.card h3{padding-right:38px}
+.fv{position:absolute;top:4px;right:4px;min-width:44px;padding:2px;background:transparent;border:0;font-size:1.5rem;color:var(--mu)}.fv.on{color:var(--bad)}
 .sec{border-top:1px solid var(--ln);padding-top:2px}
 details>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
@@ -57,7 +59,7 @@ textarea{min-height:90px;resize:vertical}
 </head>
 <body>
 <div class="wrap">
-<header><h1>Ricettario</h1></header>
+<header><h1>Ricettario</h1><div class="row"><button onclick="openCart()">Lista spesa<span id="cn"></span></button><button class="pri" onclick="oggi()">Cosa cucino oggi?</button></div></header>
 <aside class="side"><details id="fd" open><summary>Filtri</summary><div style="display:grid;gap:12px;margin-top:6px">
 <label>Cerca<input id="q" type="search" placeholder="Titolo o ingrediente" oninput="S.f.q=this.value;draw()"></label>
 <div><div class="meta">Profili</div><div class="chips" id="pf"></div></div>
@@ -67,11 +69,13 @@ textarea{min-height:90px;resize:vertical}
 <div class="meta" id="cuh"></div>
 <details class="sec"><summary id="s_bs">Ingredienti base</summary><div class="meta" style="margin-top:6px">Sempre considerati disponibili.</div><div class="chips" id="bs" style="margin-top:6px"></div></details></div></details>
 <details class="sec"><summary id="s_eq">Attrezzatura che ho</summary><div style="margin-top:6px"><div class="meta">Mostra solo le ricette che usano esclusivamente l’attrezzatura selezionata.</div><div class="chips" id="eq" style="margin-top:6px"></div></div></details>
+<label class="chk"><input type="checkbox" id="fo" onchange="S.f.fo=this.checked;draw()">Solo preferiti ♥</label>
 <label class="chk"><input type="checkbox" id="ad" checked onchange="S.f.ad=this.checked;draw()">Mostra ricette adattabili con sostituzioni</label>
 <label>Tipo di piatto<select id="fc" onchange="S.f.c=this.value;draw()"></select></label>
 <label>Preparazione massima (in minuti)<select id="fp" onchange="S.f.p=+this.value;draw()"><option value="0">Qualsiasi</option><option value="5">5 min</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>
 <label>Cottura massima (in minuti)<select id="fk" onchange="S.f.k=+this.value;draw()"><option value="0">Qualsiasi</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="120">120 min</option></select></label>
 <label>Tipo di cucina<select id="fu" onchange="S.f.u=this.value;draw()"></select></label>
+<label>Ordina per<select id="fs" onchange="S.f.o=this.value;draw()"><option value="az">Ordine alfabetico</option><option value="tot">Più veloci (tempo totale)</option><option value="p">Preparazione più breve</option><option value="k">Cottura più breve</option></select></label>
 </div></details></aside>
 <main><div id="ct" class="grid"></div></main>
 </div>
@@ -171,11 +175,11 @@ r.al=a;
 (r.su||[]).forEach(x=>{x[2]=[...new Set((x[2]||[]).flatMap(g=>["latte","burro","mozzarella"].includes(g)?[/^(latte|panna|mozzarella)/i.test(x[0])?"latte e mozzarella":"altri latticini"]:["lieviti","fermentati"].includes(g)?["lievitati e fermentati"]:[g]))]});
 if(/miele/i.test(t)&&!(r.su||[]).some(x=>/^miele/i.test(x[0])))(r.su=r.su||[]).push(["Miele","Sciroppo d’acero",["lievitati e fermentati"]]);
 if([5,7,8].includes(r.id))r.oo=true});
-const S={r:[],ex:[],eqh:[],cu:[],solo:false,miss:0,base:["sale","pepe","olio","acqua"],f:{q:"",c:"",p:0,k:0,u:"",ad:true}};
+const S={r:[],ex:[],eqh:[],cu:[],cart:[],got:[],cbase:false,msg:"",fav:[],vis:[],og:false,last:0,solo:false,miss:0,base:["sale","pepe","olio","acqua"],f:{q:"",c:"",p:0,k:0,u:"",ad:true,fo:false,o:"az"}};
 const dbp=new Promise(res=>{try{const q=indexedDB.open("ricettario",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}});
 async function dget(k){const d=await dbp;if(!d)return null;return new Promise(r=>{try{const q=d.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
 async function dput(k,v){const d=await dbp;if(!d)return;try{d.transaction("kv","readwrite").objectStore("kv").put(v,k)}catch(e){}}
-const save=()=>{dput("ex",S.ex);dput("eqh",S.eqh);dput("base",S.base)};
+const save=()=>{dput("ex",S.ex);dput("eqh",S.eqh);dput("base",S.base);dput("fav",S.fav);dput("cart",S.cart);dput("got",S.got);dput("cbase",S.cbase)};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const cap=s=>s[0].toUpperCase()+s.slice(1);
@@ -206,7 +210,7 @@ $("s_cu").textContent="Da cucinare"+(S.cu.length?` (${S.cu.length})`:"");
 $("s_eq").textContent="Attrezzatura che ho"+(S.eqh.length?` (${S.eqh.length})`:"");
 $("bs").innerHTML=["sale","pepe","olio","acqua","zucchero","farina","aglio","cipolla","burro","uova"].map(b=>`<button class="chip ${S.base.includes(b)?"on":""}" onclick="togB('${b}')">${cap(b)}</button>`).join("");
 $("s_bs").textContent="Ingredienti base ("+S.base.length+")";
-$("mw").hidden=!S.solo;$("solo").checked=S.solo;$("miss").value=S.miss;
+$("cn").textContent=S.cart.length?" ("+S.cart.length+")":"";$("fo").checked=S.f.fo;$("fs").value=S.f.o;$("mw").hidden=!S.solo;$("solo").checked=S.solo;$("miss").value=S.miss;
 $("cuh").textContent=S.solo?"Mostra le ricette che puoi fare con questi ingredienti e quelli base. Sotto ogni ricetta vedi cosa manca.":"Mostra le ricette che contengono tutti questi ingredienti, anche con altri in più.";
 const keep=[S.f.c,S.f.u];
 opts("fc",[...new Set([...CAT,...uniq("c")])],"Tutti");opts("fu",uniq("u"),"Tutte");
@@ -217,6 +221,39 @@ const covered=i=>S.cu.some(t=>nz(i).includes(nz(t)));
 const missing=r=>r.ing.filter(i=>!isBase(i)&&!covered(i)).map(ingName);
 const used=r=>S.cu.some(t=>r.ing.some(i=>nz(i).includes(nz(t))));
 function togB(b){S.base=S.base.includes(b)?S.base.filter(x=>x!==b):[...S.base,b];save();draw()}
+const ord=(a,b)=>S.f.o==="tot"?a.p+a.k-b.p-b.k:S.f.o==="p"?a.p-b.p:S.f.o==="k"?a.k-b.k:0;
+function fav(id){S.fav=S.fav.includes(id)?S.fav.filter(x=>x!==id):[...S.fav,id];save();draw()}
+function oggi(){if(!S.vis.length){S.og=false;show(`<div class="row"><button onclick="closeOv()">Chiudi</button></div><h2>Nessuna ricetta</h2><p>Con i filtri attivi non c’è nessuna ricetta da proporre. Togli qualche filtro e riprova.</p>`);return}
+let id;do{id=S.vis[Math.floor(Math.random()*S.vis.length)]}while(S.vis.length>1&&id===S.last);S.last=id;S.og=true;view(id)}
+function pl(l){let m=l.match(/^(\d+(?:[.,]\d+)?) g (.+)$/),g=0,c=0,name;
+if(m){g=num(m[1]);name=m[2]}else{m=l.match(/^(\d+) (.+)$/);if(m){c=+m[1];name=m[2]}else return{raw:1,name:l,g:0,c:0}}
+const pc=name.match(/\((\d+)(?:\s[^)]*)?\)/);if(pc&&g&&/uova|tuorli|albumi/i.test(name))c=+pc[1];
+name=name.replace(/\s*\(.*?\)\s*/g," ").trim();return{name,g,c}}
+function cartItems(){const m={};
+S.cart.forEach(e=>{const r=S.r.find(x=>x.id===e.id);if(!r)return;const f=e.po/r.po;
+r.ing.forEach(l=>{const p=pl(sc(l,f));
+if(p.raw){m[nz(l)]={name:l,g:0,c:0};return}
+if(/^acqua(?! di fiori)/.test(nz(p.name))||(!S.cbase&&isBase(p.name)))return;
+const k=nz(p.name),o=m[k]||(m[k]={name:p.name,g:0,c:0});o.g+=p.g;o.c+=p.c})});
+return Object.entries(m).sort((a,b)=>a[1].name.localeCompare(b[1].name)).map(([k,o])=>({k,t:(o.g?fm(o.g)+" g ":o.c?o.c+" ":"")+o.name+(o.g&&o.c?" ("+o.c+")":"")}))}
+function cartText(){const it=cartItems().filter(x=>!S.got.includes(x.k));
+return "Lista della spesa\n"+S.cart.map(e=>{const r=S.r.find(x=>x.id===e.id);return r?r.t+" ("+e.po+" porz.)":""}).filter(Boolean).join(", ")+"\n\n"+it.map(x=>"- "+x.t).join("\n")}
+async function shareCart(){const t=cartText();
+try{if(navigator.share){await navigator.share({title:"Lista della spesa",text:t});return}await navigator.clipboard.writeText(t);S.msg="Lista copiata negli appunti."}
+catch(e){if(e&&e.name==="AbortError")return;S.msg="Condivisione o copia non riuscite."}openCart(true)}
+function cartTog(id,po){const c=S.cart.find(e=>e.id===id);if(c&&c.po!==po)c.po=po;else if(c)S.cart=S.cart.filter(e=>e.id!==id);else S.cart.push({id,po});save();draw()}
+function cartPo(id,d){const c=S.cart.find(e=>e.id===id);if(c){c.po=Math.max(1,Math.min(60,c.po+d));save();openCart(true)}}
+function cartRm(id){S.cart=S.cart.filter(e=>e.id!==id);save();draw();openCart(true)}
+function cartClear(){S.cart=[];S.got=[];save();draw();openCart(true)}
+function gotTog(k){k=decodeURIComponent(k);S.got=S.got.includes(k)?S.got.filter(x=>x!==k):[...S.got,k];save();openCart(true)}
+function openCart(keep){const it=cartItems(),msg=S.msg;S.msg="";
+show(`<div class="row" style="justify-content:space-between"><button onclick="closeOv()">Chiudi</button>${S.cart.length?`<button class="dan" onclick="cartClear()">Svuota</button>`:""}</div><h2>Lista della spesa</h2>
+${S.cart.length?"":`<p class="meta">Nessuna ricetta in lista. Apri una ricetta, scegli le porzioni e tocca “+ Lista spesa”.</p>`}
+<div>${S.cart.map(e=>{const r=S.r.find(x=>x.id===e.id);return r?`<div class="sub"><div>${esc(r.t)}</div><div class="row" style="align-items:center;margin-top:4px"><button onclick="cartPo(${e.id},-1)" aria-label="Meno porzioni">−</button><b>${e.po} porz.</b><button onclick="cartPo(${e.id},1)" aria-label="Più porzioni">+</button><button class="dan" onclick="cartRm(${e.id})">Rimuovi</button></div></div>`:""}).join("")}</div>
+${S.cart.length?`<label class="chk"><input type="checkbox" ${S.cbase?"checked":""} onchange="S.cbase=this.checked;save();openCart(true)">Includi ingredienti base (${esc(S.base.join(", "))})</label>
+<h3>Ingredienti (${it.filter(x=>!S.got.includes(x.k)).length} da comprare)</h3>
+<div>${it.map(x=>`<label class="chk" style="padding:6px 0"><input type="checkbox" ${S.got.includes(x.k)?"checked":""} onchange="gotTog('${encodeURIComponent(x.k)}')"><span style="${S.got.includes(x.k)?"text-decoration:line-through;color:var(--mu)":""}">${esc(x.t)}</span></label>`).join("")}</div>
+<div class="row"><button class="pri" onclick="shareCart()">Condividi o copia la lista</button></div>${msg?`<div class="meta">${esc(msg)}</div>`:""}`:""}`,keep)}
 function togE(e){S.eqh=S.eqh.includes(e)?S.eqh.filter(x=>x!==e):[...S.eqh,e];save();draw()}
 function addCu(v){v=(v||"").trim();if(v&&!S.cu.some(x=>nz(x)===nz(v)))S.cu.push(v);draw()}
 function remCu(i){S.cu.splice(i,1);draw()}
@@ -225,6 +262,7 @@ function tog(a){S.ex=S.ex.includes(a)?S.ex.filter(x=>x!==a):[...S.ex,a];save();d
 function draw(){
 filters();const f=S.f,q=nz(f.q);
 const list=S.r.filter(r=>{
+if(f.fo&&!S.fav.includes(r.id))return false;
 if(q&&!nz(r.t+" "+r.ing.join(" ")).includes(q))return false;
 if(f.c&&r.c!==f.c||f.u&&r.u!==f.u)return false;
 if(f.p&&r.p>f.p||f.k&&r.k>f.k)return false;
@@ -232,8 +270,9 @@ if(S.ex.includes("piccante")&&isHot(r))return false;
 if(S.eqh.length&&!(r.oo?eqs(r).some(e=>S.eqh.includes(e)):eqs(r).every(e=>S.eqh.includes(e))))return false;
 if(S.cu.length){if(S.solo){if(!used(r)||missing(r).length>S.miss)return false}else if(!S.cu.every(t=>r.ing.some(i=>nz(i).includes(nz(t)))))return false}
 if(hits(r).length){if(!f.ad||!adaptable(r))return false}
-return true}).sort((a,b)=>(S.cu.length&&S.solo?missing(a).length-missing(b).length:0)||a.t.localeCompare(b.t));
-$("ct").innerHTML=list.length?list.map(r=>`<button class="card" onclick="view(${r.id})"><h3>${esc(r.t)}</h3><div class="meta">${esc(r.c)} · ${esc(r.u)}</div><div class="meta">Prep. ${r.p} min · Cottura ${r.k} min · ${r.po} porz.</div><div>${isHot(r)?'<span class="tag hot">piccante</span>':""}${hits(r).length?'<span class="tag ad">adattabile con sostituzioni</span>':""}${eqs(r).slice(0,3).map(e=>`<span class="tag">${esc(e)}</span>`).join("")}</div>${S.cu.length&&S.solo&&missing(r).length?`<div class="meta">Mancano: ${esc(missing(r).join(", "))}</div>`:""}</button>`).join(""):`<div class="empty">Nessuna ricetta trovata. Prova a togliere qualche filtro.</div>`}
+return true}).sort((a,b)=>(S.cu.length&&S.solo?missing(a).length-missing(b).length:0)||ord(a,b)||a.t.localeCompare(b.t));
+S.vis=list.map(r=>r.id);
+$("ct").innerHTML=list.length?list.map(r=>`<div class="cw"><button class="card" onclick="S.og=false;view(${r.id})"><h3>${esc(r.t)}</h3><div class="meta">${esc(r.c)} · ${esc(r.u)}</div><div class="meta">Prep. ${r.p} min · Cottura ${r.k} min · ${r.po} porz.</div><div>${isHot(r)?'<span class="tag hot">piccante</span>':""}${hits(r).length?'<span class="tag ad">adattabile con sostituzioni</span>':""}${eqs(r).slice(0,3).map(e=>`<span class="tag">${esc(e)}</span>`).join("")}</div>${S.cu.length&&S.solo&&missing(r).length?`<div class="meta">Mancano: ${esc(missing(r).join(", "))}</div>`:""}</button><button class="fv ${S.fav.includes(r.id)?"on":""}" onclick="fav(${r.id})" aria-label="Preferita">${S.fav.includes(r.id)?"♥":"♡"}</button></div>`).join(""):`<div class="empty">Nessuna ricetta trovata. Prova a togliere qualche filtro.</div>`}
 const closeOv=()=>{$("ov").hidden=true;$("ov").innerHTML=""};
 function show(h,k){const t=$("ov").scrollTop;$("ov").innerHTML=`<div class="pn">${h}</div>`;$("ov").hidden=false;$("ov").scrollTop=k?t:0}
 const fm=v=>{v=v>=10?Math.round(v):Math.round(v*10)/10;return String(v).replace(".",",")};
@@ -248,7 +287,7 @@ if(m=l.match(/^(\d+) g albumi$/)){const n=Math.ceil(+m[1]*f/33-1e-9);return fm(n
 if(m=l.match(/^(\d+)\s+(?!g\b)(.+)$/))return Math.ceil(+m[1]*f-1e-9)+" "+m[2];
 return sg(l,f).replace(/\((\d+)(?=[\s)])/g,(a,n)=>"("+Math.max(1,Math.round(n*f)))}
 function view(id,po){const r=S.r.find(x=>x.id===id),h=hits(r),sb=subs(r),keep=po!==undefined;po=Math.min(60,Math.max(1,po||r.po));const f=po/r.po;
-show(`<div class="row" style="justify-content:space-between"><button onclick="closeOv()">Chiudi</button></div>
+show(`<div class="row"><button onclick="closeOv()">Chiudi</button><button onclick="fav(${id});view(${id},${po})">${S.fav.includes(id)?"♥ Preferita":"♡ Aggiungi ai preferiti"}</button>${S.og?`<button class="pri" onclick="oggi()">Un’altra proposta</button>`:""}<button onclick="cartTog(${id},${po});view(${id},${po})">${(c=>!c?"+ Lista spesa":c.po===po?"✓ In lista (rimuovi)":"Aggiorna lista a "+po+" porz.")(S.cart.find(e=>e.id===id))}</button></div>
 <h2>${esc(r.t)}</h2><div class="meta">${esc(r.c)} · ${esc(r.u)}</div>
 <div>Preparazione <b>${r.p} min</b> · Cottura <b>${r.k} min</b> ${isHot(r)?'<span class="tag hot">piccante</span>':""}</div>
 <div class="row" style="align-items:center"><button onclick="view(${id},${po-1})" aria-label="Meno porzioni">−</button><b>${po} porzioni</b><button onclick="view(${id},${po+1})" aria-label="Più porzioni">+</button>${f!==1?`<button onclick="view(${id},${r.po})">Originale (${r.po})</button>`:""}</div>
@@ -260,7 +299,7 @@ ${h.length?`<div class="warn">Contiene ${h.map(cap).join(", ")}, che hai escluso
 ${r.pr.length?`<div><h3>Procedimento</h3><ol>${r.pr.map(i=>`<li>${esc(sg(i,f))}</li>`).join("")}</ol></div>`:""}
 <div><h3>Cottura</h3>${esc(r.co)}</div>
 ${sb.length?`<div><h3>Possibili sostituzioni</h3>${sb.map(s=>`<div class="sub">${esc(sg(s[0],f))} → ${esc(sg(s[1],f))}${(s[2]||[]).length?` <span class="meta">(senza ${s[2].join(", ")})</span>`:""}</div>`).join("")}</div>`:""}`,keep)}
-(async()=>{S.r=SEED;S.ex=(await dget("ex"))||[];S.eqh=((await dget("eqh"))||[]).filter(e=>eqAll().includes(e));S.base=(await dget("base"))||S.base;if(innerWidth<900)$("fd").open=false;draw()})();
+(async()=>{S.r=SEED;S.ex=(await dget("ex"))||[];S.eqh=((await dget("eqh"))||[]).filter(e=>eqAll().includes(e));S.base=(await dget("base"))||S.base;S.fav=(await dget("fav"))||[];S.cart=(await dget("cart"))||[];S.got=(await dget("got"))||[];S.cbase=!!(await dget("cbase"));if(innerWidth<900)$("fd").open=false;draw()})();
 if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
 </body>
