@@ -95,7 +95,7 @@ textarea{min-height:90px;resize:vertical}
 <details class="sec"><summary id="s_eq">Attrezzatura che ho</summary><div style="margin-top:6px"><div class="meta">Mostra solo le ricette che usano esclusivamente l’attrezzatura selezionata.</div><div class="chips" id="eq" style="margin-top:6px"></div></div></details>
 <label class="chk"><input type="checkbox" id="fo" onchange="S.f.fo=this.checked;draw()">Solo preferiti ♥</label>
 <label class="chk"><input type="checkbox" id="ad" checked onchange="S.f.ad=this.checked;draw()">Mostra ricette adattabili con sostituzioni</label>
-<label>Tipo di piatto<select id="fc" onchange="S.f.c=this.value;draw()"></select></label>
+<details class="sec"><summary id="s_tp">Tipo di piatto</summary><div class="chips" id="tp" style="margin-top:6px"></div></details>
 <label>Preparazione massima (in minuti)<select id="fp" onchange="S.f.p=+this.value;draw()"><option value="0">Qualsiasi</option><option value="5">5 min</option><option value="10">10 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="60">60 min</option></select></label>
 <label>Cottura massima (in minuti)<select id="fk" onchange="S.f.k=+this.value;draw()"><option value="0">Qualsiasi</option><option value="10">10 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="120">120 min</option></select></label>
 <label>Tipo di cucina<select id="fu" onchange="S.f.u=this.value;draw()"></select></label>
@@ -291,7 +291,7 @@ r.al=a;
 (r.su||[]).forEach(x=>{x[2]=[...new Set((x[2]||[]).flatMap(g=>["latte","burro","mozzarella"].includes(g)?[/^(latte|panna|mozzarella|burrata)/i.test(x[0])?"latte e mozzarella":"altri latticini"]:["lieviti","fermentati"].includes(g)?["lievitati e fermentati"]:[g]))]});
 if(/miele/i.test(t)&&!(r.su||[]).some(x=>/^miele/i.test(x[0])))(r.su=r.su||[]).push(["Miele","Sciroppo d’acero",["lievitati e fermentati"]]);
 if([5,7,8].includes(r.id))r.oo=true});
-const S={r:[],ex:[],eqh:[],cu:[],mr:"",cart:[],got:[],cbase:false,msg:"",fav:[],vis:[],og:false,last:0,solo:false,miss:0,base:["sale","pepe","olio","acqua"],f:{q:"",c:"",p:0,k:0,u:"",ad:true,fo:false,o:"az"}};
+const S={r:[],ex:[],eqh:[],cu:[],mr:"",cart:[],got:[],cbase:false,msg:"",fav:[],vis:[],og:false,last:0,solo:false,miss:0,base:["sale","pepe","olio","acqua"],f:{q:"",c:[],p:0,k:0,u:"",ad:true,fo:false,o:"az"}};
 const dbp=new Promise(res=>{try{const q=indexedDB.open("ricettario",1);q.onupgradeneeded=()=>q.result.createObjectStore("kv");q.onsuccess=()=>res(q.result);q.onerror=()=>res(null)}catch(e){res(null)}});
 async function dget(k){const d=await dbp;if(!d)return null;return new Promise(r=>{try{const q=d.transaction("kv").objectStore("kv").get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
 async function dput(k,v){const d=await dbp;if(!d)return;try{d.transaction("kv","readwrite").objectStore("kv").put(v,k)}catch(e){}}
@@ -329,8 +329,9 @@ $("s_bs").textContent="Ingredienti base ("+S.base.length+")";
 $("cn").textContent=S.cart.length?" ("+S.cart.length+")":"";$("fo").checked=S.f.fo;$("fs").value=S.f.o;$("mw").hidden=!S.solo;$("solo").checked=S.solo;$("miss").value=S.miss;
 $("cuh").textContent=S.solo?"Mostra le ricette che puoi fare con questi ingredienti e quelli base. Sotto ogni ricetta vedi cosa manca.":"Mostra le ricette che contengono tutti questi ingredienti, anche con altri in più.";
 const keep=[S.f.c,S.f.u];
-opts("fc",[...new Set([...CAT,...uniq("c")])],"Tutti");opts("fu",uniq("u"),"Tutte");
-$("fc").value=keep[0];$("fu").value=keep[1];
+opts("fu",uniq("u"),"Tutte");
+$("tp").innerHTML=[...new Set([...CAT,...uniq("c")])].map(c=>`<button class="chip ${S.f.c.includes(c)?"on":""}" onclick='togC(${JSON.stringify(c)})'>${esc(c)}</button>`).join("")+(S.f.c.length?`<button class="chip" onclick="S.f.c=[];draw()">Azzera</button>`:"");$("s_tp").textContent="Tipo di piatto"+(S.f.c.length?": "+S.f.c.join(", "):"");
+$("fu").value=keep[1];
 if(!$("dl").children.length)$("dl").innerHTML=[...new Set(S.r.flatMap(r=>r.ing.map(ingName)))].filter(Boolean).sort().map(n=>`<option value="${esc(n)}">`).join("")}
 const isBase=i=>S.base.some(b=>new RegExp("\\b"+b+"\\b").test(nz(i)));
 const covered=i=>S.cu.some(t=>nz(i).includes(nz(t)));
@@ -436,6 +437,7 @@ if(k){const m=S.r.filter(x=>x.id!==id&&x.ing.some(i=>nz(i).includes(nz(k)))&&okx
 list=`<h3>${m.length} ricette con ${esc(k)}</h3>`+(m.length?m.map(x=>`<button class="card" style="width:100%;margin-bottom:8px" onclick="S.og=false;view(${x.id})"><h3>${esc(x.t)}</h3><div class="meta">${esc(x.c)} · Prep. ${x.p} min · Cottura ${x.k} min</div><div class="meta">Usa: ${esc(x.ing.find(i=>nz(i).includes(nz(k))))}</div>${hits(x).length?'<span class="tag ad">adattabile con sostituzioni</span>':""}</button>`).join("")+`<div class="row"><button class="pri" onclick="riusoApplica('${k}')">Mostra nell’elenco principale</button></div>`:`<p class="meta">Nessuna ricetta compatibile con i filtri attivi.</p>`)}
 show(`<div class="row"><button onclick="view(${id},${po})">← Torna alla ricetta</button><button onclick="closeOv()">Chiudi</button></div><h2>Riutilizza gli avanzi</h2><p class="meta">Con ${esc(r.t)} (${fp(po)} porzioni) possono avanzare:</p><div class="chips">${lo.map(x=>`<button class="chip ${x.k===k?"on":""}" onclick="riuso(${id},${po},'${x.k}')">${esc(x.l)}</button>`).join("")}</div>${k?list:`<p class="meta">Tocca un ingrediente per vedere le ricette che lo usano, nel rispetto dei filtri e del profilo attivi.</p>`}`,!!k)}
 function riusoApplica(k){S.cu=[k];S.solo=false;closeOv();$("s_cu").parentElement.open=true;draw()}
+function togC(c){S.f.c=S.f.c.includes(c)?S.f.c.filter(x=>x!==c):[...S.f.c,c];draw()}
 function togE(e){S.eqh=S.eqh.includes(e)?S.eqh.filter(x=>x!==e):[...S.eqh,e];save();draw()}
 function addCu(v){v=(v||"").trim();if(v&&!S.cu.some(x=>nz(x)===nz(v)))S.cu.push(v);draw()}
 function remCu(i){S.cu.splice(i,1);draw()}
@@ -446,7 +448,7 @@ filters();const f=S.f,q=nz(f.q);
 const list=S.r.filter(r=>{
 if(f.fo&&!S.fav.includes(r.id))return false;
 if(q&&!nz(r.t+" "+r.ing.join(" ")).includes(q))return false;
-if(f.c&&r.c!==f.c||f.u&&r.u!==f.u)return false;
+if(f.c.length&&!f.c.includes(r.c)||f.u&&r.u!==f.u)return false;
 if(f.p&&r.p>f.p||f.k&&r.k>f.k)return false;
 if(S.ex.includes("piccante")&&isHot(r))return false;
 if(S.eqh.length&&!(r.oo?eqs(r).some(e=>S.eqh.includes(e)):eqs(r).every(e=>S.eqh.includes(e))))return false;
